@@ -764,7 +764,13 @@
         post_step_1: "Abre tu bandeja de entrada de correo (si no lo ves de inmediato, revisa tu carpeta de <em>Spam o Correo no deseado</em>).",
         post_step_2: "Copia tu <strong>Clave de Licencia</strong> que aparece en el correo de CrisDL Software / Microsoft Store.",
         post_step_3: "Abre tu aplicación <strong>Battery Alarm</strong> en Windows, haz clic en <strong>Activar PRO</strong>, pega tu clave y ¡listo!",
-        post_purchase_btn: "¡Entendido! Ir a revisar mi correo"
+        post_purchase_btn: "¡Entendido! Ir a revisar mi correo",
+        mobile_modal_title: "¡App para tu Laptop o PC!",
+        mobile_modal_desc: "Estás navegando desde tu celular. Para proteger tu batería, instálala en tu equipo con <strong>Windows 10 u 11</strong>.",
+        mobile_modal_wa: "Enviarme el enlace por WhatsApp",
+        mobile_modal_copy: "Copiar enlace para mi Laptop",
+        mobile_modal_store: "Ver Ficha en Microsoft Store Web",
+        mobile_modal_close: "Cerrar y seguir viendo la página"
       },
       en: {
         top_banner_title: "🎉 7-Day Free Trial Available on Microsoft Store! • Lifetime PRO License for $19.99 USD",
@@ -904,16 +910,80 @@
     const STORE_PROTOCOL_URL = `ms-windows-store://pdp/?productid=${STORE_PRODUCT_ID}`;
     const STORE_WEB_URL = `https://apps.microsoft.com/detail/${STORE_PRODUCT_ID}`;
 
+    // Detección precisa de dispositivos móviles (TikTok / Instagram / Smartphones)
+    const isMobileDevice = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+
     function openStoreCheckout(e) {
       if (e && e.preventDefault) e.preventDefault();
-      try {
-        window.location.href = STORE_PROTOCOL_URL;
-        setTimeout(() => {
+
+      if (isMobileDevice) {
+        // Si el usuario viene desde un celular (TikTok, etc.), mostrar modal amigable
+        openMobileModal();
+      } else {
+        // Si está en PC con Windows, abrir directamente la aplicación de la tienda
+        try {
+          window.location.href = STORE_PROTOCOL_URL;
+          setTimeout(() => {
+            window.open(STORE_WEB_URL, '_blank');
+          }, 1200);
+        } catch (err) {
           window.open(STORE_WEB_URL, '_blank');
-        }, 1200);
-      } catch (err) {
-        window.open(STORE_WEB_URL, '_blank');
+        }
       }
+    }
+
+    function openMobileModal() {
+      const currentUrl = window.location.href.split('#')[0].split('?')[0];
+      const waText = encodeURIComponent(`¡Hola! Aquí tienes el enlace para descargar Battery Alarm en tu laptop con 7 días gratis en Microsoft Store: ${currentUrl}`);
+      const waBtn = document.getElementById('btn-whatsapp-share');
+      if (waBtn) {
+        waBtn.href = `https://api.whatsapp.com/send?text=${waText}`;
+      }
+      const modal = document.getElementById('modal-mobile-guide');
+      if (modal) {
+        modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+      }
+    }
+
+    function closeMobileModal() {
+      const modal = document.getElementById('modal-mobile-guide');
+      if (modal) {
+        modal.classList.add('hidden');
+        document.body.style.overflow = '';
+      }
+    }
+
+    function copyLinkForPC() {
+      const currentUrl = window.location.href.split('#')[0].split('?')[0];
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(currentUrl).then(() => {
+          showCopySuccess();
+        }).catch(() => {
+          fallbackCopyText(currentUrl);
+        });
+      } else {
+        fallbackCopyText(currentUrl);
+      }
+    }
+
+    function showCopySuccess() {
+      const btnText = document.getElementById('copy-btn-text');
+      if (btnText) {
+        const original = btnText.innerText;
+        btnText.innerText = "¡Enlace copiado al portapapeles! ✓";
+        setTimeout(() => { btnText.innerText = original; }, 2500);
+      }
+    }
+
+    function fallbackCopyText(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showCopySuccess();
     }
 
     function openCheckoutModal(e) {
@@ -1049,6 +1119,49 @@
       }
     });
   </script>
+
+
+  <!-- ============================================================== -->
+  <!-- SMART MOBILE MODAL (For TikTok & Mobile Traffic) -->
+  <!-- ============================================================== -->
+  <div id="modal-mobile-guide" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md hidden transition-opacity">
+    <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl relative glow-purple">
+      <button onclick="closeMobileModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white text-xl p-1" aria-label="Cerrar">✕</button>
+      
+      <div class="w-16 h-16 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 flex items-center justify-center mx-auto mb-4 text-3xl">
+        💻
+      </div>
+      
+      <h3 class="text-lg font-black text-white mb-2" data-i18n="mobile_modal_title">¡App para tu Laptop o PC!</h3>
+      <p class="text-xs text-slate-300 mb-5 leading-relaxed" data-i18n="mobile_modal_desc">
+        Estás navegando desde tu celular. Para proteger tu batería, instálala en tu equipo con <strong>Windows 10 u 11</strong>.
+      </p>
+
+      <div class="space-y-3 text-left">
+        <!-- Opción 1: Enviar a mi WhatsApp -->
+        <a id="btn-whatsapp-share" href="#" target="_blank" class="w-full py-3.5 px-4 rounded-xl font-bold text-xs bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center gap-2.5 transition-all shadow-lg shadow-emerald-600/30">
+          <span class="text-base">📲</span>
+          <span data-i18n="mobile_modal_wa">Enviarme el enlace por WhatsApp</span>
+        </a>
+
+        <!-- Opción 2: Copiar enlace -->
+        <button onclick="copyLinkForPC()" class="w-full py-3.5 px-4 rounded-xl font-bold text-xs bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 flex items-center justify-center gap-2.5 transition-all cursor-pointer">
+          <span class="text-base">📋</span>
+          <span id="copy-btn-text" data-i18n="mobile_modal_copy">Copiar enlace para mi Laptop</span>
+        </button>
+
+        <!-- Opción 3: Ver ficha web en Microsoft Store -->
+        <a href="https://apps.microsoft.com/detail/9N32Z1F7R2VD" target="_blank" class="w-full py-3 px-4 rounded-xl font-bold text-xs bg-purple-600/20 hover:bg-purple-600/40 text-purple-200 border border-purple-500/30 flex items-center justify-center gap-2 transition-all">
+          <span class="text-base">🌐</span>
+          <span data-i18n="mobile_modal_store">Ver Ficha en Microsoft Store Web</span>
+        </a>
+      </div>
+
+      <button onclick="closeMobileModal()" class="mt-4 text-[11px] text-slate-400 hover:text-slate-200 underline cursor-pointer" data-i18n="mobile_modal_close">
+        Cerrar y seguir viendo la página
+      </button>
+    </div>
+  </div>
 
 </body>
 </html>
